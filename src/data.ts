@@ -7,9 +7,9 @@ export const componentMetadataList: {
 } = {
   windows: {
     ytdlp: {
-      url: "https://pan.cheshuimanong.com/f/a7mCJ/yt-dlp_win64.exe",
+      url: "https://pan.cheshuimanong.com/f/LGnhp/yt-dlp.exe",
       sha256:
-        "766b70db21f53d05ae12a8aaefc88421de712360ec28a419046b4157a8a5599c",
+        "3a48cb955d55c8821b60ccbdbbc6f61bc958f2f3d3b7ad5eaf3d83a543293a27",
     },
     ffmpeg: {
       url: "https://pan.cheshuimanong.com/f/Ka0Ib/ffmpeg_win64.exe",
@@ -28,9 +28,9 @@ export const componentMetadataList: {
   },
   macos: {
     ytdlp: {
-      url: "https://pan.cheshuimanong.com/f/42nU4/yt-dlp_macos",
+      url: "https://pan.cheshuimanong.com/f/XLpSA/yt-dlp_macos",
       sha256:
-        "87b8f9aff19454114ee15ce022059141690a0015ed5ea18246e9f2d95096b3b5",
+        "b82c3626952e6c14eaf654cc565866775ffd0b9ffb7021628ac59b42c2f4f244",
     },
     ffmpeg: {
       url: "https://pan.cheshuimanong.com/f/eE8tj/ffmpeg_macos",
@@ -49,9 +49,9 @@ export const componentMetadataList: {
   },
   linux: {
     ytdlp: {
-      url: "https://pan.cheshuimanong.com/f/vjghp/yt-dlp_linux",
+      url: "https://pan.cheshuimanong.com/f/wERtj/yt-dlp_linux",
       sha256:
-        "2fbc54f753ead15bb85af8c7fbd61480cd4263d17edd63b3a585bb75f8c237b1",
+        "bf8aac79b72287a6d2043074415132558b43743a8f9461a22b0141e90f16ce66",
     },
     ffmpeg: {
       url: "https://pan.cheshuimanong.com/f/zxZUx/ffmpeg_linux",
