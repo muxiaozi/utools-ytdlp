@@ -33,10 +33,21 @@
                 :icon="Folder"
                 circle
                 size="small"
+                :disabled="row.state !== 'finished'"
                 text
                 type="primary"
                 @click="openFileFolder(row)"
                 title="打开文件位置"
+              />
+              <el-button
+                :icon="Edit"
+                circle
+                size="small"
+                :disabled="row.state !== 'finished'"
+                text
+                type="primary"
+                @click="editVideo(row)"
+                title="编辑视频"
               />
               <el-button
                 :icon="Document"
@@ -196,6 +207,7 @@ import {
   Setting,
   Plus,
   Folder,
+  Edit,
   Document,
   Delete,
   Refresh as Retry,
@@ -330,6 +342,13 @@ function openHelper() {
 
 function openFileFolder(row: DisplayVideoItem) {
   utools.shellShowItemInFolder(makeFilePath(row));
+}
+
+function editVideo(row: DisplayVideoItem) {
+  utools.redirect("视频批量处理", {
+    type: "files",
+    data: [makeFilePath(row)],
+  });
 }
 
 function openDetail(row: DisplayVideoItem) {
