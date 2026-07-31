@@ -1,7 +1,7 @@
-import { DisplayVideoItem } from "./types";
-import { globalSettingState, localSettingState } from "./store";
-import { makeYtdlpFormat } from "./utils";
-import _ from "lodash";
+import { DisplayVideoItem } from './types';
+import { globalSettingState, localSettingState } from './store';
+import { makeYtdlpFormat } from './utils';
+import _ from 'lodash';
 
 type DownloadResult = {
   filePath: string;
@@ -41,15 +41,15 @@ export class DownloadQueue {
 
     try {
       // 开始下载时设置状态
-      item.state = "downloading";
+      item.state = 'downloading';
       console.log(`开始下载 [队列剩余: ${this.queue.length}]:`, item.title);
 
       // 执行下载
       const result = await this.download(item);
-      item.state = "finished";
+      item.state = 'finished';
       resolve(result);
     } catch (error) {
-      item.state = "failed";
+      item.state = 'failed';
       reject(error);
     } finally {
       this.isProcessing = false;
@@ -65,7 +65,7 @@ export class DownloadQueue {
         .downloadAsync(item.url, {
           output: window.pathJoin(
             localSettingState.outputDir,
-            "%(id)s.%(ext)s",
+            '%(id)s.%(ext)s'
           ),
           format: makeYtdlpFormat(globalSettingState.quality),
           cookies: localSettingState.cookiePath,
@@ -74,7 +74,7 @@ export class DownloadQueue {
             : undefined,
           jsRuntime: localSettingState.denoPath
             ? `deno:${localSettingState.denoPath}`
-            : "node",
+            : 'node',
           onProgress: (progress) => {
             item.progress = _.isNumber(progress.percentage)
               ? Math.floor(progress.percentage)

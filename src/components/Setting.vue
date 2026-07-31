@@ -1,14 +1,14 @@
 <template>
   <div class="setting-container">
-    <el-page-header @back="goBack" class="page-header">
+    <el-page-header class="page-header" @back="goBack">
       <template #content>
         <span> 设置 </span>
       </template>
       <template #extra>
         <el-button
           v-if="downloadComponentsVisible"
-          @click="installComponents"
           :loading="downloadComponentsLoading"
+          @click="installComponents"
           >安装组件</el-button
         >
       </template>
@@ -84,7 +84,7 @@
             :disabled="!localSettingState.useProxy"
             placeholder="例如 http://127.0.0.1:1080"
           />
-          <el-checkbox border v-model="localSettingState.useProxy"
+          <el-checkbox v-model="localSettingState.useProxy" border
             >启用</el-checkbox
           >
         </div>
@@ -104,16 +104,16 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed, ref } from "vue";
-import { useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
-import { localSettingState, globalSettingState } from "../store";
+import { onMounted, computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { localSettingState, globalSettingState } from '../store';
 import {
   getUpdatableComponents,
   exename,
   getComponentMetadata,
   shouldNotifyComponentUpdate,
-} from "../utils";
+} from '../utils';
 
 const router = useRouter();
 const downloadComponentsVisible = computed(() => {
@@ -130,36 +130,36 @@ const ytdlpPathIcon = computed(() => {
     !localSettingState.ytdlpPath ||
     localSettingState.ytdlpSha256 !== getComponentMetadata().ytdlp.sha256
   ) {
-    return "Download";
+    return 'Download';
   }
-  return "";
+  return '';
 });
 const ffmpegPathIcon = computed(() => {
   if (
     !localSettingState.ffmpegPath ||
     localSettingState.ffmpegSha256 !== getComponentMetadata().ffmpeg.sha256
   ) {
-    return "Download";
+    return 'Download';
   }
-  return "";
+  return '';
 });
 const denoPathIcon = computed(() => {
   if (
     !localSettingState.denoPath ||
     localSettingState.denoSha256 !== getComponentMetadata().deno.sha256
   ) {
-    return "Download";
+    return 'Download';
   }
-  return "";
+  return '';
 });
 
 onMounted(async () => {
   try {
     if (!window.ytdlp.isInitialized()) {
-      ElMessageBox.confirm("未找到 FFmpeg 或 YtDlp 组件", "提示", {
-        confirmButtonText: "帮我搞定",
-        cancelButtonText: "我自己来",
-        type: "primary",
+      ElMessageBox.confirm('未找到 FFmpeg 或 YtDlp 组件', '提示', {
+        confirmButtonText: '帮我搞定',
+        cancelButtonText: '我自己来',
+        type: 'primary',
         showClose: false,
         closeOnClickModal: false,
       })
@@ -168,11 +168,11 @@ onMounted(async () => {
         })
         .catch(() => {});
     } else if (shouldNotifyComponentUpdate()) {
-      let component_list = getUpdatableComponents().join(", ");
-      ElMessageBox.confirm(`组件新版本可用: ${component_list}`, "提示", {
-        confirmButtonText: "开始更新",
-        cancelButtonText: "稍后再说",
-        type: "primary",
+      const component_list = getUpdatableComponents().join(', ');
+      ElMessageBox.confirm(`组件新版本可用: ${component_list}`, '提示', {
+        confirmButtonText: '开始更新',
+        cancelButtonText: '稍后再说',
+        type: 'primary',
         showClose: false,
         closeOnClickModal: false,
       })
@@ -182,7 +182,7 @@ onMounted(async () => {
         .catch(() => {});
     }
   } catch (error) {
-    console.error("Error during YtdlpManager initialization:", error);
+    console.error('Error during YtdlpManager initialization:', error);
   }
 });
 
@@ -192,9 +192,9 @@ const goBack = () => {
 
 const selectOutputDir = () => {
   const path = utools.showOpenDialog({
-    title: "选择下载目录",
+    title: '选择下载目录',
     defaultPath: localSettingState.outputDir,
-    properties: ["openDirectory"],
+    properties: ['openDirectory'],
   });
   if (path && path.length > 0) {
     localSettingState.outputDir = path[0];
@@ -207,14 +207,14 @@ const openOutputDir = () => {
 
 const selectYtdlpFile = async () => {
   const path = utools.showOpenDialog({
-    title: "选择 YtDlp 可执行文件",
+    title: '选择 YtDlp 可执行文件',
     defaultPath: localSettingState.ytdlpPath,
-    properties: ["openFile"],
+    properties: ['openFile'],
   });
   if (path && path.length > 0) {
     localSettingState.ytdlpPath = path[0];
     localSettingState.ytdlpSha256 = await window.fileSha256(
-      localSettingState.ytdlpPath,
+      localSettingState.ytdlpPath
     );
     window.ytdlp.init({
       ffmpegPath: localSettingState.ffmpegPath,
@@ -225,14 +225,14 @@ const selectYtdlpFile = async () => {
 
 const selectFFmpegFile = async () => {
   const path = utools.showOpenDialog({
-    title: "选择 FFmpeg 可执行文件",
+    title: '选择 FFmpeg 可执行文件',
     defaultPath: localSettingState.ffmpegPath,
-    properties: ["openFile"],
+    properties: ['openFile'],
   });
   if (path && path.length > 0) {
     localSettingState.ffmpegPath = path[0];
     localSettingState.ffmpegSha256 = await window.fileSha256(
-      localSettingState.ffmpegPath,
+      localSettingState.ffmpegPath
     );
     window.ytdlp.init({
       ffmpegPath: localSettingState.ffmpegPath,
@@ -243,24 +243,24 @@ const selectFFmpegFile = async () => {
 
 const selectDenoFile = async () => {
   const path = utools.showOpenDialog({
-    title: "选择 Deno 可执行文件",
+    title: '选择 Deno 可执行文件',
     defaultPath: localSettingState.denoPath,
-    properties: ["openFile"],
+    properties: ['openFile'],
   });
   if (path && path.length > 0) {
     localSettingState.denoPath = path[0];
     localSettingState.denoSha256 = await window.fileSha256(
-      localSettingState.denoPath,
+      localSettingState.denoPath
     );
   }
 };
 
 const selectCookieFile = () => {
   const path = utools.showOpenDialog({
-    title: "选择 Cookie 文件",
+    title: '选择 Cookie 文件',
     defaultPath: localSettingState.cookiePath,
-    properties: ["openFile"],
-    filters: [{ name: "Cookie Files", extensions: ["txt"] }],
+    properties: ['openFile'],
+    filters: [{ name: 'Cookie Files', extensions: ['txt'] }],
   });
   if (path && path.length > 0) {
     localSettingState.cookiePath = path[0];
@@ -270,22 +270,22 @@ const selectCookieFile = () => {
 const installComponents = async () => {
   try {
     const componentsDir = window.pathJoin(
-      utools.getPath("appData"),
-      "utools-ytdlp",
+      utools.getPath('appData'),
+      'utools-ytdlp'
     );
-    console.log("make dir", componentsDir);
+    console.log('make dir', componentsDir);
     window.mkdir(componentsDir);
     const componentMetadata = getComponentMetadata();
 
     downloadComponentsLoading.value = true;
-    console.log("Checking YtDlp");
+    console.log('Checking YtDlp');
     if (
       !localSettingState.ytdlpPath ||
       !window.fileExists(localSettingState.ytdlpPath) ||
       localSettingState.ytdlpSha256 !== componentMetadata.ytdlp.sha256
     ) {
-      const outputPath = window.pathJoin(componentsDir, exename("yt-dlp"));
-      console.log("Downloading yt-dlp to:", outputPath);
+      const outputPath = window.pathJoin(componentsDir, exename('yt-dlp'));
+      console.log('Downloading yt-dlp to:', outputPath);
       await window.downloadFileAsync(componentMetadata.ytdlp.url, outputPath);
       localSettingState.ytdlpPath = outputPath;
       localSettingState.ytdlpSha256 = await window.fileSha256(outputPath);
@@ -294,14 +294,14 @@ const installComponents = async () => {
       } catch (_err) {}
     }
 
-    console.log("Checking FFmpeg");
+    console.log('Checking FFmpeg');
     if (
       !localSettingState.ffmpegPath ||
       !window.fileExists(localSettingState.ffmpegPath) ||
       localSettingState.ffmpegSha256 !== componentMetadata.ffmpeg.sha256
     ) {
-      const outputPath = window.pathJoin(componentsDir, exename("ffmpeg"));
-      console.log("Downloading ffmpeg to:", outputPath);
+      const outputPath = window.pathJoin(componentsDir, exename('ffmpeg'));
+      console.log('Downloading ffmpeg to:', outputPath);
       await window.downloadFileAsync(componentMetadata.ffmpeg.url, outputPath);
       localSettingState.ffmpegPath = outputPath;
       localSettingState.ffmpegSha256 = await window.fileSha256(outputPath);
@@ -315,14 +315,14 @@ const installComponents = async () => {
       ffmpegPath: localSettingState.ffmpegPath,
     });
 
-    console.log("Checking Deno");
+    console.log('Checking Deno');
     if (
       !localSettingState.denoPath ||
       !window.fileExists(localSettingState.denoPath) ||
       localSettingState.denoSha256 !== componentMetadata.deno.sha256
     ) {
-      const outputPath = window.pathJoin(componentsDir, exename("deno"));
-      console.log("Downloading deno to:", outputPath);
+      const outputPath = window.pathJoin(componentsDir, exename('deno'));
+      console.log('Downloading deno to:', outputPath);
       await window.downloadFileAsync(componentMetadata.deno.url, outputPath);
       localSettingState.denoPath = outputPath;
       localSettingState.denoSha256 = await window.fileSha256(outputPath);
@@ -332,15 +332,15 @@ const installComponents = async () => {
     }
 
     ElMessage({
-      type: "success",
-      message: "组件下载完成",
+      type: 'success',
+      message: '组件下载完成',
     });
   } catch (error) {
     ElMessage({
-      type: "error",
-      message: "组件下载失败，请重试",
+      type: 'error',
+      message: '组件下载失败，请重试',
     });
-    console.error("Error downloading components:", error);
+    console.error('Error downloading components:', error);
   } finally {
     downloadComponentsLoading.value = false;
   }

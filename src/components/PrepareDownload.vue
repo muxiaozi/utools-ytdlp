@@ -5,14 +5,14 @@
         v-model="downloadState.url"
         clearable
         placeholder="请输入视频链接"
-        @input="onUrlChanged"
         style="width: 100%; margin-bottom: 20px"
+        @input="onUrlChanged"
       />
       <el-button
         :type="btnType"
         :disabled="!btnEnabled"
-        @click="onClick"
         :loading="btnLoading"
+        @click="onClick"
         >{{ btnText }}</el-button
       >
     </div>
@@ -47,33 +47,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { VideoItem } from "../types";
-import { formatSize, formatDuration, formatQuality } from "../utils";
-import { localSettingState, downloadState } from "../store";
-import { ElMessageBox } from "element-plus";
+import { ref, computed } from 'vue';
+import { VideoItem } from '../types';
+import { formatSize, formatDuration, formatQuality } from '../utils';
+import { localSettingState, downloadState } from '../store';
+import { ElMessageBox } from 'element-plus';
 
-const btnState = ref<"analyize" | "download">("analyize");
+const btnState = ref<'analyize' | 'download'>('analyize');
 const btnText = computed(() => {
-  return btnState.value === "analyize" ? "分析" : "下载";
+  return btnState.value === 'analyize' ? '分析' : '下载';
 });
 const btnType = computed(() => {
-  return btnState.value === "analyize" ? "primary" : "success";
+  return btnState.value === 'analyize' ? 'primary' : 'success';
 });
 const tableData = ref<VideoItem[]>([]);
 const multipleSelection = ref<VideoItem[]>([]);
 const btnEnabled = computed(() => {
   return (
-    (btnState.value === "analyize" && downloadState.url != "") ||
-    (btnState.value === "download" && multipleSelection.value.length > 0)
+    (btnState.value === 'analyize' && downloadState.url != '') ||
+    (btnState.value === 'download' && multipleSelection.value.length > 0)
   );
 });
 const btnLoading = ref(false);
 
-const emits = defineEmits(["download"]);
+const emits = defineEmits(['download']);
 
 const onUrlChanged = (_value: string) => {
-  btnState.value = "analyize";
+  btnState.value = 'analyize';
 };
 
 const onSelectionChange = (selection: VideoItem[]) => {
@@ -81,18 +81,18 @@ const onSelectionChange = (selection: VideoItem[]) => {
 };
 
 const onClick = () => {
-  if (btnState.value === "analyize") {
+  if (btnState.value === 'analyize') {
     analyzeLink();
   } else {
-    emits("download", multipleSelection.value);
+    emits('download', multipleSelection.value);
     downloadState.prepareDialogVisible = false;
   }
 };
 
 function collectVideoItem(result: any): VideoItem[] {
-  let items: VideoItem[] = [];
-  if (result._type == "playlist") {
-    for (let item of result.entries) {
+  const items: VideoItem[] = [];
+  if (result._type == 'playlist') {
+    for (const item of result.entries) {
       items.push(...collectVideoItem(item));
     }
   } else {
@@ -103,7 +103,7 @@ function collectVideoItem(result: any): VideoItem[] {
       time: new Date().toLocaleString(),
       size: result.filesize_approx,
       thumbnail: result.thumbnail,
-      type: "video",
+      type: 'video',
       platform: result.extractor_key,
       quality: result.format,
       width: result.width,
@@ -121,29 +121,29 @@ function collectVideoItem(result: any): VideoItem[] {
 
 const analyzeLink = async () => {
   tableData.value = [];
-  console.log("分析链接:", downloadState.url);
+  console.log('分析链接:', downloadState.url);
   try {
     btnLoading.value = true;
-    let result = await window.ytdlp.getInfoAsync(downloadState.url, {
+    const result = await window.ytdlp.getInfoAsync(downloadState.url, {
       cookies: localSettingState.cookiePath,
       proxy: localSettingState.useProxy ? localSettingState.proxy : undefined,
       jsRuntime: localSettingState.denoPath
         ? `deno:${localSettingState.denoPath}`
-        : "node",
+        : 'node',
     });
-    console.log("分析结果:", result);
+    console.log('分析结果:', result);
     tableData.value = collectVideoItem(result);
-    btnState.value = "download";
+    btnState.value = 'download';
   } catch (error) {
-    console.error("分析链接出错:", error);
+    console.error('分析链接出错:', error);
     ElMessageBox.alert(
       `
     1. 检查链接是否正确<br>
     2. 检查是否设置了代理<br>
     3. 检查是否设置了cookie
     `,
-      "分析链接失败",
-      { type: "error", dangerouslyUseHTMLString: true },
+      '分析链接失败',
+      { type: 'error', dangerouslyUseHTMLString: true }
     );
   } finally {
     btnLoading.value = false;

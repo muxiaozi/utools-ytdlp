@@ -1,14 +1,14 @@
 export type VideoQuality =
-  | "2160p"
-  | "1440p"
-  | "1080p"
-  | "720p"
-  | "480p"
-  | "360p"
-  | "240p"
-  | "144p"
-  | "highest"
-  | "lowest";
+  | '2160p'
+  | '1440p'
+  | '1080p'
+  | '720p'
+  | '480p'
+  | '360p'
+  | '240p'
+  | '144p'
+  | 'highest'
+  | 'lowest';
 
 export type VideoItem = {
   id: string;
@@ -17,7 +17,7 @@ export type VideoItem = {
   time: string;
   size: number;
   thumbnail: string;
-  type: "video" | "audio" | "playlist";
+  type: 'video' | 'audio' | 'playlist';
   platform: string;
   quality: string;
   width: number;
@@ -54,7 +54,7 @@ export type GlobalSetting = {
 };
 
 export type DisplayVideoItem = VideoItem & {
-  state: "pending" | "downloading" | "finished" | "failed";
+  state: 'pending' | 'downloading' | 'finished' | 'failed';
   progress: number;
   index: number;
 };
@@ -63,17 +63,17 @@ export type ComponentMetadata = {
   ytdlp: {
     url: string;
     sha256: string;
-  },
+  };
   ffmpeg: {
     url: string;
     sha256: string;
-  },
+  };
   deno: {
     url: string;
     sha256: string;
-  },
+  };
   aria2c: {
     url: string;
     sha256: string;
-  }
-}
+  };
+};

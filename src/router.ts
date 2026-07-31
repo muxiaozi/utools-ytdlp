@@ -1,14 +1,14 @@
-import { createRouter, createMemoryHistory } from "vue-router";
+import { createRouter, createMemoryHistory } from 'vue-router';
 
-import Download from "./components/Download.vue";
-import Setting from "./components/Setting.vue";
-import Helper from "./components/Helper.vue";
+import Download from './components/Download.vue';
+import Setting from './components/Setting.vue';
+import Helper from './components/Helper.vue';
 
 const routes = [
-  { path: "/", redirect: "download" },
-  { path: "/download", name: "download", component: Download },
-  { path: "/setting", name: "setting", component: Setting },
-  { path: "/helper", name: "helper", component: Helper },
+  { path: '/', redirect: 'download' },
+  { path: '/download', name: 'download', component: Download },
+  { path: '/setting', name: 'setting', component: Setting },
+  { path: '/helper', name: 'helper', component: Helper },
 ];
 
 const router = createRouter({

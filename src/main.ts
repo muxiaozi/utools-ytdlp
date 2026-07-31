@@ -1,17 +1,17 @@
-import { createApp } from "vue";
-import ElementPlus from "element-plus";
-import App from "./App.vue";
-import router from "./router";
-import { useDark } from "@vueuse/core";
-import * as ElementPlusIconsVue from "@element-plus/icons-vue";
-import { DownloadQueue } from "./download_queue";
-import zhCn from "element-plus/es/locale/lang/zh-cn";
-import { downloadState } from "./store";
+import { createApp } from 'vue';
+import ElementPlus from 'element-plus';
+import App from './App.vue';
+import router from './router';
+import { useDark } from '@vueuse/core';
+import * as ElementPlusIconsVue from '@element-plus/icons-vue';
+import { DownloadQueue } from './download_queue';
+import zhCn from 'element-plus/es/locale/lang/zh-cn';
+import { downloadState } from './store';
 
-import "element-plus/dist/index.css";
-import "element-plus/theme-chalk/dark/css-vars.css";
-import "./style.css";
-import { isPrepared, shouldNotifyComponentUpdate } from "./utils";
+import 'element-plus/dist/index.css';
+import 'element-plus/theme-chalk/dark/css-vars.css';
+import './style.css';
+import { isPrepared, shouldNotifyComponentUpdate } from './utils';
 
 // 创建下载队列实例
 const downloadQueue = new DownloadQueue();
@@ -22,26 +22,26 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component);
 }
 
-app.provide("downloadQueue", downloadQueue);
+app.provide('downloadQueue', downloadQueue);
 app.use(ElementPlus, {
   locale: zhCn,
 });
 app.use(router);
-app.mount("#app");
+app.mount('#app');
 
 utools.onPluginEnter(async ({ code, type, payload }) => {
-  console.log("onPluginEnter", code, type, payload);
+  console.log('onPluginEnter', code, type, payload);
   useDark();
 
-  if (code == "download") {
+  if (code == 'download') {
     switch (type) {
-      case "window": {
-        let url = await utools.readCurrentBrowserUrl();
+      case 'window': {
+        const url = await utools.readCurrentBrowserUrl();
         downloadState.url = url;
         downloadState.prepareDialogVisible = true;
         break;
       }
-      case "regex": {
+      case 'regex': {
         downloadState.url = payload;
         downloadState.prepareDialogVisible = true;
         break;
@@ -50,16 +50,16 @@ utools.onPluginEnter(async ({ code, type, payload }) => {
   }
 
   if (!(await isPrepared())) {
-    router.push({ name: "setting" });
+    router.push({ name: 'setting' });
     return;
   }
 
   if (shouldNotifyComponentUpdate()) {
-    router.push({ name: "setting" });
+    router.push({ name: 'setting' });
     return;
   }
 });
 
 utools.onPluginOut((processExit) => {
-  console.log("onPluginOut, processExit:", processExit);
+  console.log('onPluginOut, processExit:', processExit);
 });

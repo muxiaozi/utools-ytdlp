@@ -1,6 +1,6 @@
 <template>
   <div class="setting-container">
-    <el-page-header @back="goBack" class="page-header">
+    <el-page-header class="page-header" @back="goBack">
       <template #content>
         <span> 帮助 </span>
       </template>
@@ -12,15 +12,15 @@
       <el-collapse-item title="如何下载高清视频？" name="1">
         <div
           class="markdown-content"
-          v-html="renderMarkdown(helpContent.highQuality)"
           @click="handleMarkdownClick"
+          v-html="renderMarkdown(helpContent.highQuality)"
         ></div>
       </el-collapse-item>
       <el-collapse-item title="为什么要下载这么多组件？" name="2">
         <div
           class="markdown-content"
-          v-html="renderMarkdown(helpContent.components)"
           @click="handleMarkdownClick"
+          v-html="renderMarkdown(helpContent.components)"
         ></div>
       </el-collapse-item>
     </el-collapse>
@@ -28,8 +28,8 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from "vue-router";
-import { marked } from "marked";
+import { useRouter } from 'vue-router';
+import { marked } from 'marked';
 
 const router = useRouter();
 
@@ -78,19 +78,19 @@ function handleMarkdownClick(event: MouseEvent) {
   const target = event.target as HTMLElement;
 
   // 检查是否点击的是链接
-  if (target.tagName === "A") {
+  if (target.tagName === 'A') {
     event.preventDefault(); // 阻止默认行为
 
-    const href = target.getAttribute("href");
+    const href = target.getAttribute('href');
     if (href) {
-      console.log("点击了链接:", href);
+      console.log('点击了链接:', href);
 
       // 如果是外部链接，使用 utools 打开
-      if (href.startsWith("http://") || href.startsWith("https://")) {
+      if (href.startsWith('http://') || href.startsWith('https://')) {
         utools.shellOpenExternal(href);
       }
       // 如果是内部路由，使用 router 跳转
-      else if (href.startsWith("/")) {
+      else if (href.startsWith('/')) {
         router.push(href);
       }
     }
@@ -175,7 +175,7 @@ function handleMarkdownClick(event: MouseEvent) {
   background-color: var(--el-fill-color-light);
   padding: 0.2em 0.4em;
   border-radius: 3px;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 0.9em;
 }
 

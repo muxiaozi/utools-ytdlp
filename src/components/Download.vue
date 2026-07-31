@@ -36,8 +36,8 @@
                 :disabled="row.state !== 'finished'"
                 text
                 type="primary"
-                @click="openFileFolder(row)"
                 title="打开文件位置"
+                @click="openFileFolder(row)"
               />
               <el-button
                 :icon="Edit"
@@ -46,8 +46,8 @@
                 :disabled="row.state !== 'finished'"
                 text
                 type="primary"
-                @click="editVideo(row)"
                 title="编辑视频"
+                @click="editVideo(row)"
               />
               <el-button
                 :icon="Document"
@@ -55,8 +55,8 @@
                 size="small"
                 text
                 type="primary"
-                @click="openDetail(row)"
                 title="查看详情"
+                @click="openDetail(row)"
               />
               <el-button
                 :icon="Delete"
@@ -64,8 +64,8 @@
                 size="small"
                 text
                 type="danger"
-                @click="deleteVideo(row)"
                 title="删除任务"
+                @click="deleteVideo(row)"
               />
             </div>
           </div>
@@ -94,13 +94,13 @@
             "
             :percentage="row.progress"
             >{{
-              row.state === "downloading"
+              row.state === 'downloading'
                 ? `下载中 ${row.progress}%`
-                : row.state === "finished"
-                  ? "已完成"
-                  : row.state === "failed"
-                    ? "下载失败"
-                    : "等待中"
+                : row.state === 'finished'
+                  ? '已完成'
+                  : row.state === 'failed'
+                    ? '下载失败'
+                    : '等待中'
             }}</el-tag
           >
           <el-button
@@ -122,9 +122,9 @@
       background
       layout="total, sizes, prev, pager, next"
       :total="downloadState.videos.length"
+      style="margin-top: 10px"
       @size-change="onSizeChange"
       @current-change="onCurrentChange"
-      style="margin-top: 10px"
     />
 
     <el-dialog
@@ -132,8 +132,8 @@
       title="新建下载任务"
       width="90%"
       :close-on-click-modal="false"
-      @closed="onPrepareDownloadDialogClosed"
       style="max-width: 1000px"
+      @closed="onPrepareDownloadDialogClosed"
     >
       <prepare-download :key="createTaskDialogKey" @download="startDownload" />
     </el-dialog>
@@ -160,8 +160,8 @@
           <el-descriptions-item label="Url">
             <el-link
               type="primary"
-              @click="openLink(selectVideo.url)"
               class="url-link"
+              @click="openLink(selectVideo.url)"
             >
               {{ selectVideo.url }}
             </el-link>
@@ -201,8 +201,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, reactive, computed, inject } from "vue";
-import { useRouter } from "vue-router";
+import { onMounted, onUnmounted, ref, reactive, computed, inject } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   Setting,
   Plus,
@@ -212,30 +212,30 @@ import {
   Delete,
   Refresh as Retry,
   QuestionFilled,
-} from "@element-plus/icons-vue";
-import PrepareDownload from "./PrepareDownload.vue";
-import { DisplayVideoItem, VideoItem } from "../types";
-import { downloadState, globalSettingState } from "../store";
+} from '@element-plus/icons-vue';
+import PrepareDownload from './PrepareDownload.vue';
+import { DisplayVideoItem, VideoItem } from '../types';
+import { downloadState, globalSettingState } from '../store';
 import {
   formatSize,
   formatDuration,
   formatQuality,
   makeUploaderLink,
   makeFilePath,
-} from "../utils";
-import _ from "lodash";
-import { ElMessageBox } from "element-plus";
-import { DownloadQueue } from "../download_queue";
+} from '../utils';
+import _ from 'lodash';
+import { ElMessageBox } from 'element-plus';
+import { DownloadQueue } from '../download_queue';
 
 const tableData = computed(() => {
   const start = (tableCurrentPage.value - 1) * tablePageSize.value;
   const end = start + tablePageSize.value;
   const items = _.slice(downloadState.videos, start, end);
   for (const item of items) {
-    if (item.state == "pending") {
+    if (item.state == 'pending') {
       item.state = window.fileExists(makeFilePath(item))
-        ? "finished"
-        : "failed";
+        ? 'finished'
+        : 'failed';
     }
   }
   return items;
@@ -251,7 +251,7 @@ const batchDeleteEnabled = computed(() => {
 });
 const tableCurrentPage = ref(1);
 const tablePageSize = ref(10);
-const downloadQueue = inject<DownloadQueue>("downloadQueue");
+const downloadQueue = inject<DownloadQueue>('downloadQueue');
 
 function openLink(url: string) {
   utools.shellOpenExternal(url);
@@ -273,7 +273,7 @@ function onSizeChange(size: number) {
 }
 
 function onPrepareDownloadDialogClosed() {
-  downloadState.url = "";
+  downloadState.url = '';
   createTaskDialogKey.value++;
 }
 
@@ -294,34 +294,34 @@ async function startDownload(items: VideoItem[]) {
       displayItem = reactive<DisplayVideoItem>({
         ...item,
         progress: 0,
-        state: "downloading",
+        state: 'downloading',
         index: videoCount,
       });
       itemToDownload.push(displayItem);
 
       // 保存到数据库
-      utools.dbStorage.setItem("videos/" + videoCount, _.cloneDeep(item));
+      utools.dbStorage.setItem('videos/' + videoCount, _.cloneDeep(item));
       globalSettingState.videoCount = videoCount + 1;
     } else {
       // 重置状态
       displayItem.progress = 0;
-      displayItem.state = "downloading";
+      displayItem.state = 'downloading';
     }
 
-    console.log("添加下载任务到队列:", item.url);
+    console.log('添加下载任务到队列:', item.url);
     downloadQueue
       ?.add(displayItem)
       .then((result) => {
         if (globalSettingState.notifyDownloadFinish) {
-          utools.showNotification(`[下载成功] ${item.title}`, "home");
+          utools.showNotification(`[下载成功] ${item.title}`, 'home');
         }
-        console.log("下载成功:", item.title, result);
+        console.log('下载成功:', item.title, result);
       })
       .catch((error) => {
         if (globalSettingState.notifyDownloadFinish) {
-          utools.showNotification(`[下载失败] ${item.title}`, "home");
+          utools.showNotification(`[下载失败] ${item.title}`, 'home');
         }
-        console.error("下载失败:", item.title, error);
+        console.error('下载失败:', item.title, error);
       });
   }
 
@@ -333,11 +333,11 @@ function openCreateDialog() {
 }
 
 function openSetting() {
-  router.push({ name: "setting" });
+  router.push({ name: 'setting' });
 }
 
 function openHelper() {
-  router.push({ name: "helper" });
+  router.push({ name: 'helper' });
 }
 
 function openFileFolder(row: DisplayVideoItem) {
@@ -345,8 +345,8 @@ function openFileFolder(row: DisplayVideoItem) {
 }
 
 function editVideo(row: DisplayVideoItem) {
-  utools.redirect("视频批量处理", {
-    type: "files",
+  utools.redirect('视频批量处理', {
+    type: 'files',
     data: [makeFilePath(row)],
   });
 }
@@ -357,7 +357,7 @@ function openDetail(row: DisplayVideoItem) {
 }
 
 function doDeleteVideo(row: DisplayVideoItem) {
-  utools.dbStorage.removeItem("videos/" + row.index);
+  utools.dbStorage.removeItem('videos/' + row.index);
   const index = downloadState.videos.findIndex((item) => item.id === row.id);
   if (index > -1) {
     downloadState.videos.splice(index, 1);
@@ -374,20 +374,20 @@ function batchDelete() {
     </label>
   `;
 
-  ElMessageBox.confirm(messageHtml, "批量删除视频", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
+  ElMessageBox.confirm(messageHtml, '批量删除视频', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
     dangerouslyUseHTMLString: true,
   })
     .then(async () => {
       // 获取 checkbox 的状态
       const checkbox = document.getElementById(
-        "batch-delete-source-file-checkbox",
+        'batch-delete-source-file-checkbox'
       ) as HTMLInputElement;
       const deleteSourceFile = checkbox?.checked || false;
 
       // 删除所有选中的视频
-      for (let item of multipleSelection.value) {
+      for (const item of multipleSelection.value) {
         // 删除数据库记录
         doDeleteVideo(item);
 
@@ -396,7 +396,7 @@ function batchDelete() {
           const filePath = makeFilePath(item);
           if (await window.fileExists(filePath)) {
             window.deleteFile(filePath);
-            console.log("源文件已删除:", filePath);
+            console.log('源文件已删除:', filePath);
           }
         }
       }
@@ -413,15 +413,15 @@ function deleteVideo(row: DisplayVideoItem) {
     </label>
   `;
 
-  ElMessageBox.confirm(messageHtml, "删除视频", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
+  ElMessageBox.confirm(messageHtml, '删除视频', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
     dangerouslyUseHTMLString: true,
   })
     .then(async () => {
       // 获取 checkbox 的状态
       const checkbox = document.getElementById(
-        "delete-source-file-checkbox",
+        'delete-source-file-checkbox'
       ) as HTMLInputElement;
       const deleteSourceFile = checkbox?.checked || false;
 
@@ -433,7 +433,7 @@ function deleteVideo(row: DisplayVideoItem) {
         const filePath = makeFilePath(row);
         if (window.fileExists(filePath)) {
           window.deleteFile(filePath);
-          console.log("源文件已删除:", filePath);
+          console.log('源文件已删除:', filePath);
         }
       }
     })
@@ -459,12 +459,12 @@ onMounted(async () => {
   }, 100);
 
   // 监听窗口大小变化
-  window.addEventListener("resize", handleResize);
+  window.addEventListener('resize', handleResize);
 });
 
 onUnmounted(() => {
   // 移除窗口大小变化监听
-  window.removeEventListener("resize", handleResize);
+  window.removeEventListener('resize', handleResize);
 });
 </script>
 

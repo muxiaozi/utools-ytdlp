@@ -2,7 +2,7 @@
 
 interface DownloadProcess {
   filename: string;
-  status: "downloading" | "finished";
+  status: 'downloading' | 'finished';
   downloaded: number;
   downloaded_str: string;
   total: number;
@@ -28,7 +28,7 @@ declare class YtdlpManager {
       proxy?: string;
       onProgress?: (progress: DownloadProcess) => void;
       jsRuntime?: string;
-    },
+    }
   ): Promise<any>;
   getInfoAsync(
     url: string,
@@ -36,7 +36,7 @@ declare class YtdlpManager {
       cookies?: string;
       proxy?: string;
       jsRuntime?: string;
-    },
+    }
   ): Promise<any>;
 }
 
