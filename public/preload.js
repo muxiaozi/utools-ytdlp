@@ -52,9 +52,9 @@ window.pathJoin = (...args) => {
  *
  * @returns {Promise<void>}
  */
-window.downloadFileAsync = async (url, outputPath) => {
+window.downloadFileAsync = async (url, outputPath, onProgress) => {
   // TODO: 如果文件存在，则重命名文件，然后再下载
-  return await helpers.downloadFile(url, outputPath);
+  return await helpers.downloadFile(url, outputPath, onProgress);
 };
 
 /**

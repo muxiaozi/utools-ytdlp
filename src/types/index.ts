@@ -77,3 +77,36 @@ export type ComponentMetadata = {
     sha256: string;
   };
 };
+
+// 错误类型枚举
+export enum ErrorType {
+  NETWORK = 'NETWORK',
+  FILE_SYSTEM = 'FILE_SYSTEM',
+  YTDLP = 'YTDLP',
+  VALIDATION = 'VALIDATION',
+  PERMISSION = 'PERMISSION',
+  UNKNOWN = 'UNKNOWN',
+}
+
+// 自定义错误类
+export class AppError extends Error {
+  constructor(
+    public type: ErrorType,
+    public message: string,
+    public originalError?: unknown,
+    public context?: Record<string, unknown>
+  ) {
+    super(message);
+    this.name = 'AppError';
+  }
+}
+
+// 下载错误详情
+export interface DownloadErrorDetail {
+  videoId: string;
+  videoTitle: string;
+  url: string;
+  errorType: ErrorType;
+  errorMessage: string;
+  timestamp: number;
+}

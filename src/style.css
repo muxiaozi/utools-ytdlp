@@ -4,3 +4,9 @@
 body {
   margin: 0px;
 }
+
+/* 让通知内容保留换行，避免多行文本挤成一段 */
+.el-notification__content {
+  white-space: pre-line;
+  word-break: break-word;
+}

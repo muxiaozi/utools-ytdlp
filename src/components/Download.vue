@@ -214,7 +214,7 @@ import {
   QuestionFilled,
 } from '@element-plus/icons-vue';
 import PrepareDownload from './PrepareDownload.vue';
-import { DisplayVideoItem, VideoItem } from '../types';
+import { DisplayVideoItem, VideoItem, ErrorType, AppError } from '../types';
 import { downloadState, globalSettingState } from '../store';
 import {
   formatSize,
@@ -226,6 +226,11 @@ import {
 import _ from 'lodash';
 import { ElMessageBox } from 'element-plus';
 import { DownloadQueue } from '../download_queue';
+import {
+  showErrorNotification,
+  showSuccessNotification,
+  showWarningNotification,
+} from '../error-handler';
 
 const tableData = computed(() => {
   const start = (tableCurrentPage.value - 1) * tablePageSize.value;
@@ -308,20 +313,24 @@ async function startDownload(items: VideoItem[]) {
       displayItem.state = 'downloading';
     }
 
-    console.log('添加下载任务到队列:', item.url);
+    console.warn('添加下载任务到队列:', item.url);
     downloadQueue
       ?.add(displayItem)
       .then((result) => {
+        console.warn('下载成功:', item.title, result);
         if (globalSettingState.notifyDownloadFinish) {
           utools.showNotification(`[下载成功] ${item.title}`, 'home');
+          showSuccessNotification(
+            `下载完成: ${item.title.length > 30 ? item.title.substring(0, 30) + '...' : item.title}`
+          );
         }
-        console.log('下载成功:', item.title, result);
       })
       .catch((error) => {
         if (globalSettingState.notifyDownloadFinish) {
           utools.showNotification(`[下载失败] ${item.title}`, 'home');
         }
         console.error('下载失败:', item.title, error);
+        // 错误已经在 download_queue.ts 中处理并显示
       });
   }
 
@@ -341,14 +350,42 @@ function openHelper() {
 }
 
 function openFileFolder(row: DisplayVideoItem) {
-  utools.shellShowItemInFolder(makeFilePath(row));
+  try {
+    const filePath = makeFilePath(row);
+    if (!window.fileExists(filePath)) {
+      showWarningNotification('文件不存在，可能已被删除或移动');
+      return;
+    }
+    utools.shellShowItemInFolder(filePath);
+  } catch (error) {
+    showErrorNotification(
+      new AppError(ErrorType.FILE_SYSTEM, '打开文件夹失败', error, {
+        videoId: row.id,
+      }),
+      '打开文件夹失败'
+    );
+  }
 }
 
 function editVideo(row: DisplayVideoItem) {
-  utools.redirect('视频批量处理', {
-    type: 'files',
-    data: [makeFilePath(row)],
-  });
+  try {
+    const filePath = makeFilePath(row);
+    if (!window.fileExists(filePath)) {
+      showWarningNotification('文件不存在，无法编辑');
+      return;
+    }
+    utools.redirect('视频批量处理', {
+      type: 'files',
+      data: [filePath],
+    });
+  } catch (error) {
+    showErrorNotification(
+      new AppError(ErrorType.UNKNOWN, '打开视频编辑器失败', error, {
+        videoId: row.id,
+      }),
+      '打开编辑器失败'
+    );
+  }
 }
 
 function openDetail(row: DisplayVideoItem) {
@@ -356,11 +393,22 @@ function openDetail(row: DisplayVideoItem) {
   videoDetailVisible.value = true;
 }
 
-function doDeleteVideo(row: DisplayVideoItem) {
-  utools.dbStorage.removeItem('videos/' + row.index);
-  const index = downloadState.videos.findIndex((item) => item.id === row.id);
-  if (index > -1) {
-    downloadState.videos.splice(index, 1);
+function doDeleteVideo(row: DisplayVideoItem): boolean {
+  try {
+    utools.dbStorage.removeItem('videos/' + row.index);
+    const index = downloadState.videos.findIndex((item) => item.id === row.id);
+    if (index > -1) {
+      downloadState.videos.splice(index, 1);
+    }
+    return true;
+  } catch (error) {
+    showErrorNotification(
+      new AppError(ErrorType.FILE_SYSTEM, '删除数据库记录失败', error, {
+        videoId: row.id,
+      }),
+      '删除失败'
+    );
+    return false;
   }
 }
 
@@ -386,19 +434,47 @@ function batchDelete() {
       ) as HTMLInputElement;
       const deleteSourceFile = checkbox?.checked || false;
 
+      let successCount = 0;
+      let failCount = 0;
+
       // 删除所有选中的视频
       for (const item of multipleSelection.value) {
-        // 删除数据库记录
-        doDeleteVideo(item);
-
-        // 如果选择删除源文件，则删除文件
-        if (deleteSourceFile) {
-          const filePath = makeFilePath(item);
-          if (await window.fileExists(filePath)) {
-            window.deleteFile(filePath);
-            console.log('源文件已删除:', filePath);
+        try {
+          // 删除数据库记录
+          if (!doDeleteVideo(item)) {
+            failCount++;
+            continue;
           }
+
+          // 如果选择删除源文件，则删除文件
+          if (deleteSourceFile) {
+            const filePath = makeFilePath(item);
+            if (await window.fileExists(filePath)) {
+              try {
+                window.deleteFile(filePath);
+                console.warn('源文件已删除:', filePath);
+              } catch (error) {
+                console.error('删除源文件失败:', filePath, error);
+                failCount++;
+                continue;
+              }
+            }
+          }
+
+          successCount++;
+        } catch (error) {
+          console.error('删除视频失败:', item.title, error);
+          failCount++;
         }
+      }
+
+      // 显示结果通知
+      if (failCount === 0) {
+        showSuccessNotification(`成功删除 ${successCount} 个视频`);
+      } else {
+        showWarningNotification(
+          `删除完成: 成功 ${successCount} 个，失败 ${failCount} 个`
+        );
       }
     })
     .catch(() => {});
@@ -425,16 +501,36 @@ function deleteVideo(row: DisplayVideoItem) {
       ) as HTMLInputElement;
       const deleteSourceFile = checkbox?.checked || false;
 
-      // 删除数据库记录
-      doDeleteVideo(row);
-
-      // 如果选择删除源文件，则删除文件
-      if (deleteSourceFile) {
-        const filePath = makeFilePath(row);
-        if (window.fileExists(filePath)) {
-          window.deleteFile(filePath);
-          console.log('源文件已删除:', filePath);
+      try {
+        // 删除数据库记录
+        if (!doDeleteVideo(row)) {
+          return;
         }
+
+        // 如果选择删除源文件，则删除文件
+        if (deleteSourceFile) {
+          const filePath = makeFilePath(row);
+          if (window.fileExists(filePath)) {
+            try {
+              window.deleteFile(filePath);
+              console.warn('源文件已删除:', filePath);
+              showSuccessNotification('视频已删除');
+            } catch (error) {
+              showErrorNotification(
+                new AppError(ErrorType.FILE_SYSTEM, '删除源文件失败', error, {
+                  filePath,
+                }),
+                '删除源文件失败'
+              );
+            }
+          } else {
+            showSuccessNotification('视频记录已删除（源文件不存在）');
+          }
+        } else {
+          showSuccessNotification('视频记录已删除');
+        }
+      } catch (error) {
+        showErrorNotification(error, '删除失败');
       }
     })
     .catch(() => {

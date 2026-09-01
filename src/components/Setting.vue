@@ -16,6 +16,17 @@
 
     <el-divider style="margin: 0px" />
 
+    <div v-if="downloadComponentsLoading" class="download-progress">
+      <span class="download-progress-label">
+        正在下载 {{ downloadingComponent }} ...
+      </span>
+      <el-progress
+        :percentage="downloadProgress"
+        :stroke-width="14"
+        :text-inside="true"
+      />
+    </div>
+
     <el-form label-width="auto" class="setting-form">
       <el-form-item label="下载质量">
         <el-radio-group v-model="globalSettingState.quality">
@@ -106,7 +117,7 @@
 <script setup lang="ts">
 import { onMounted, computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessageBox } from 'element-plus';
 import { localSettingState, globalSettingState } from '../store';
 import {
   getUpdatableComponents,
@@ -114,6 +125,13 @@ import {
   getComponentMetadata,
   shouldNotifyComponentUpdate,
 } from '../utils';
+import {
+  showErrorNotification,
+  showSuccessNotification,
+  retry,
+  ErrorType,
+  AppError,
+} from '../error-handler';
 
 const router = useRouter();
 const downloadComponentsVisible = computed(() => {
@@ -125,6 +143,8 @@ const downloadComponentsVisible = computed(() => {
   );
 });
 const downloadComponentsLoading = ref(false);
+const downloadingComponent = ref('');
+const downloadProgress = ref(0);
 const ytdlpPathIcon = computed(() => {
   if (
     !localSettingState.ytdlpPath ||
@@ -267,82 +287,180 @@ const selectCookieFile = () => {
   }
 };
 
+// 下载单个组件并汇报进度
+const downloadComponent = async (
+  name: string,
+  url: string,
+  outputPath: string
+) => {
+  downloadingComponent.value = name;
+  downloadProgress.value = 0;
+
+  await retry(
+    () =>
+      window.downloadFileAsync(url, outputPath, (progress) => {
+        downloadingComponent.value = name;
+        downloadProgress.value = progress.percentage;
+      }),
+    {
+      maxAttempts: 3,
+      delay: 2000,
+      onRetry: (attempt) => {
+        console.warn(`${name} 下载重试 (${attempt}/3)`);
+      },
+    }
+  ).catch((error) => {
+    throw new AppError(ErrorType.NETWORK, `${name} 下载失败`, error, {
+      url,
+    });
+  });
+};
+
 const installComponents = async () => {
+  downloadComponentsLoading.value = true;
+
   try {
     const componentsDir = window.pathJoin(
       utools.getPath('appData'),
       'utools-ytdlp'
     );
-    console.log('make dir', componentsDir);
-    window.mkdir(componentsDir);
+
+    // 创建目录
+    try {
+      window.mkdir(componentsDir);
+    } catch (error) {
+      throw new AppError(ErrorType.FILE_SYSTEM, '无法创建组件目录', error, {
+        path: componentsDir,
+      });
+    }
+
     const componentMetadata = getComponentMetadata();
 
-    downloadComponentsLoading.value = true;
-    console.log('Checking YtDlp');
+    // 下载 YtDlp
+    console.warn('Checking YtDlp');
     if (
       !localSettingState.ytdlpPath ||
       !window.fileExists(localSettingState.ytdlpPath) ||
       localSettingState.ytdlpSha256 !== componentMetadata.ytdlp.sha256
     ) {
       const outputPath = window.pathJoin(componentsDir, exename('yt-dlp'));
-      console.log('Downloading yt-dlp to:', outputPath);
-      await window.downloadFileAsync(componentMetadata.ytdlp.url, outputPath);
+      console.warn('Downloading yt-dlp to:', outputPath);
+
+      await downloadComponent('yt-dlp', componentMetadata.ytdlp.url, outputPath);
+
       localSettingState.ytdlpPath = outputPath;
       localSettingState.ytdlpSha256 = await window.fileSha256(outputPath);
+
+      // 验证 SHA256
+      if (localSettingState.ytdlpSha256 !== componentMetadata.ytdlp.sha256) {
+        throw new AppError(
+          ErrorType.VALIDATION,
+          'yt-dlp 文件校验失败，可能已损坏',
+          null,
+          {
+            expected: componentMetadata.ytdlp.sha256,
+            actual: localSettingState.ytdlpSha256,
+          }
+        );
+      }
+
       try {
         window.chmod(outputPath, 0o755);
-      } catch (_err) {}
+      } catch (error) {
+        console.warn('设置 yt-dlp 可执行权限失败:', error);
+      }
     }
 
-    console.log('Checking FFmpeg');
+    // 下载 FFmpeg
+    console.warn('Checking FFmpeg');
     if (
       !localSettingState.ffmpegPath ||
       !window.fileExists(localSettingState.ffmpegPath) ||
       localSettingState.ffmpegSha256 !== componentMetadata.ffmpeg.sha256
     ) {
       const outputPath = window.pathJoin(componentsDir, exename('ffmpeg'));
-      console.log('Downloading ffmpeg to:', outputPath);
-      await window.downloadFileAsync(componentMetadata.ffmpeg.url, outputPath);
+      console.warn('Downloading ffmpeg to:', outputPath);
+
+      await downloadComponent('FFmpeg', componentMetadata.ffmpeg.url, outputPath);
+
       localSettingState.ffmpegPath = outputPath;
       localSettingState.ffmpegSha256 = await window.fileSha256(outputPath);
+
+      // 验证 SHA256
+      if (localSettingState.ffmpegSha256 !== componentMetadata.ffmpeg.sha256) {
+        throw new AppError(
+          ErrorType.VALIDATION,
+          'FFmpeg 文件校验失败，可能已损坏',
+          null,
+          {
+            expected: componentMetadata.ffmpeg.sha256,
+            actual: localSettingState.ffmpegSha256,
+          }
+        );
+      }
+
       try {
         window.chmod(outputPath, 0o755);
-      } catch (_err) {}
+      } catch (error) {
+        console.warn('设置 FFmpeg 可执行权限失败:', error);
+      }
     }
 
-    window.ytdlp.init({
-      binaryPath: localSettingState.ytdlpPath,
-      ffmpegPath: localSettingState.ffmpegPath,
-    });
+    // 初始化 ytdlp
+    try {
+      window.ytdlp.init({
+        binaryPath: localSettingState.ytdlpPath,
+        ffmpegPath: localSettingState.ffmpegPath,
+      });
+    } catch (error) {
+      throw new AppError(ErrorType.YTDLP, 'yt-dlp 初始化失败', error, {
+        ytdlpPath: localSettingState.ytdlpPath,
+        ffmpegPath: localSettingState.ffmpegPath,
+      });
+    }
 
-    console.log('Checking Deno');
+    // 下载 Deno
+    console.warn('Checking Deno');
     if (
       !localSettingState.denoPath ||
       !window.fileExists(localSettingState.denoPath) ||
       localSettingState.denoSha256 !== componentMetadata.deno.sha256
     ) {
       const outputPath = window.pathJoin(componentsDir, exename('deno'));
-      console.log('Downloading deno to:', outputPath);
-      await window.downloadFileAsync(componentMetadata.deno.url, outputPath);
+      console.warn('Downloading deno to:', outputPath);
+
+      await downloadComponent('Deno', componentMetadata.deno.url, outputPath);
+
       localSettingState.denoPath = outputPath;
       localSettingState.denoSha256 = await window.fileSha256(outputPath);
+
+      // 验证 SHA256
+      if (localSettingState.denoSha256 !== componentMetadata.deno.sha256) {
+        throw new AppError(
+          ErrorType.VALIDATION,
+          'Deno 文件校验失败，可能已损坏',
+          null,
+          {
+            expected: componentMetadata.deno.sha256,
+            actual: localSettingState.denoSha256,
+          }
+        );
+      }
+
       try {
         window.chmod(outputPath, 0o755);
-      } catch (_err) {}
+      } catch (error) {
+        console.warn('设置 Deno 可执行权限失败:', error);
+      }
     }
 
-    ElMessage({
-      type: 'success',
-      message: '组件下载完成',
-    });
+    showSuccessNotification('组件下载完成');
   } catch (error) {
-    ElMessage({
-      type: 'error',
-      message: '组件下载失败，请重试',
-    });
-    console.error('Error downloading components:', error);
+    showErrorNotification(error, '组件下载失败');
   } finally {
     downloadComponentsLoading.value = false;
+    downloadingComponent.value = '';
+    downloadProgress.value = 0;
   }
 };
 </script>
@@ -365,6 +483,17 @@ const installComponents = async () => {
 
 .setting-form {
   margin: 12px;
+}
+
+.download-progress {
+  margin: 12px;
+}
+
+.download-progress-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
 }
 
 .singleline-box {

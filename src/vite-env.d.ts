@@ -48,6 +48,14 @@ interface Window {
   mkdir(dirPath: string): void;
   pathJoin(...args: string[]): string;
   chmod(path: string, mode: string | number): void;
-  downloadFileAsync(url: string, outputPath: string): Promise<void>;
+  downloadFileAsync(
+    url: string,
+    outputPath: string,
+    onProgress?: (progress: {
+      downloaded: number;
+      total: number;
+      percentage: number;
+    }) => void
+  ): Promise<void>;
   fileSha256(filePath: string): Promise<string>;
 }

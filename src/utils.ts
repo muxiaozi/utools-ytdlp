@@ -8,25 +8,24 @@ export async function isPrepared(): Promise<boolean> {
   }
 
   const ffmpegPath = localSettingState.ffmpegPath;
-  if (!ffmpegPath) {
+  if (!ffmpegPath || !window.fileExists(ffmpegPath)) {
     console.error('ffmpegPath is not set');
     return false;
   }
 
   const ytdlpPath = localSettingState.ytdlpPath;
-  if (!ytdlpPath) {
-    console.error('ytdlpPath is not set');
+  if (!ytdlpPath || !window.fileExists(ytdlpPath)) {
+    console.error('ytdlpPath is not set or does not exist');
     return false;
   }
 
   try {
     window.ytdlp.init({ ffmpegPath, binaryPath: ytdlpPath });
+    return true;
   } catch (err) {
     console.error('ytdlp init error:', err);
     return false;
   }
-
-  return true;
 }
 
 export function formatDuration(seconds: number | undefined): string {

@@ -711,7 +711,7 @@ function request(url, options = {}) {
     });
   });
 }
-async function downloadFile(url, outputPath) {
+async function downloadFile(url, outputPath, onProgress) {
   try {
     const fileStream = fs.createWriteStream(outputPath);
     const response = await request(url);
@@ -726,7 +726,14 @@ async function downloadFile(url, outputPath) {
     let downloadedSize = 0;
     response.on("data", (chunk) => {
       downloadedSize += chunk.length;
-      const progress = downloadedSize / totalSize * 100;
+      const progress = totalSize > 0 ? downloadedSize / totalSize * 100 : 0;
+      if (typeof onProgress === "function") {
+        onProgress({
+          downloaded: downloadedSize,
+          total: totalSize,
+          percentage: Math.round(progress)
+        });
+      }
       process.stdout.write(`Progress: ${Math.round(progress)}%\r`);
     });
     response.pipe(fileStream);
