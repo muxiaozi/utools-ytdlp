@@ -13,6 +13,43 @@ export type VideoQuality =
 /** 下载文件的命名方式：视频标题或视频 ID */
 export type FilenameMode = 'title' | 'id';
 
+/** yt-dlp 输出的单个视频信息（--dump-json 的每一行） */
+export type YtdlpVideoInfo = {
+  _type?: string;
+  entries?: unknown[];
+  id: string;
+  title: string;
+  original_url: string;
+  filesize_approx: number;
+  thumbnail: string;
+  extractor_key: string;
+  format: string;
+  width: number;
+  height: number;
+  uploader: string;
+  uploader_id: string;
+  description: string;
+  duration: number;
+  fps?: number;
+  ext: string;
+  /** 在合集里的序号，从 1 开始；非合集或电台为 null */
+  playlist_index?: number | null;
+  /** 合集的总数，第一条结果里就有；总数未知（如电台）时为 null */
+  playlist_count?: number | null;
+  /** 总数，旧版本字段名 */
+  n_entries?: number | null;
+};
+
+/** 流式分析链接的结果 */
+export type YtdlpInfoStreamResult = {
+  /** 解析出的条目数量（含合集本身） */
+  count: number;
+  /** yt-dlp 的错误输出，非空表示有视频解析失败 */
+  stderr: string;
+  /** 是否被主动取消（例如弹窗已关闭） */
+  canceled: boolean;
+};
+
 export type VideoItem = {
   id: string;
   title: string;

@@ -2,6 +2,7 @@ const { YtDlp, helpers } = require("./ytdlp-nodejs");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { spawn } = require("node:child_process");
 
 /**
  * 检测文件是否存在
@@ -100,6 +101,29 @@ window.fileSha256 = async (filePath) => {
 // YtDlp Manager
 let ytdlp = null;
 
+// 当前正在进行的链接分析任务，同一时间只保留一个
+let infoTask = null;
+
+/**
+ * 结束 yt-dlp 进程及其子进程。
+ * PyInstaller 打包的 yt-dlp.exe（onefile）会再启动一个子进程执行真正的逻辑，
+ * 只 kill 父进程的话解析仍在后台继续，所以 Windows 上要结束整棵进程树。
+ * @param {import("node:child_process").ChildProcess} child
+ */
+function killProcessTree(child) {
+  if (!child.pid) {
+    return;
+  }
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+  } else {
+    child.kill("SIGKILL");
+  }
+}
+
 window.ytdlp = {
   // 初始化 YtDlp 实例
   init: (config) => {
@@ -142,6 +166,127 @@ window.ytdlp = {
       proxy: options.proxy,
       cookies: options.cookies,
       jsRuntime: options.jsRuntime,
+    });
+  },
+  // 取消正在进行的链接分析
+  cancelInfoStream: () => {
+    if (!infoTask) {
+      return;
+    }
+    const task = infoTask;
+    const { child } = task;
+    infoTask = null;
+    task.canceled = true;
+    // 进程已经退出就不用再杀了，避免误伤到复用了该 PID 的进程
+    if (child.exitCode === null && child.signalCode === null) {
+      killProcessTree(child);
+    }
+  },
+  /**
+   * 流式获取视频信息：yt-dlp 每解析出一个视频就回调一次 onItem，
+   * 合集因此可以边解析边渲染，不必等全部解析完成。
+   * @param {string} url 视频或合集链接
+   * @param {{ cookies?: string; proxy?: string; jsRuntime?: string }} options
+   * @param {(item: object) => void} onItem 每解析出一个视频时调用
+   * @returns {Promise<{ count: number; stderr: string; canceled: boolean }>}
+   */
+  getInfoStreamAsync: (url, options = {}, onItem = () => {}) => {
+    if (!ytdlp) {
+      throw new Error("YtDlp is not initialized");
+    }
+
+    // 同一时间只允许一个分析任务
+    window.ytdlp.cancelInfoStream();
+
+    // 不使用 --dump-single-json，改用 --dump-json：逐个视频输出 JSON 行
+    // --no-warnings 保证 stderr 里只有真正的错误，便于判断失败原因
+    const args = [
+      "--dump-json",
+      "--no-warnings",
+      "--js-runtime",
+      options.jsRuntime ?? "node",
+    ];
+    if (options.proxy) {
+      args.push("--proxy", options.proxy);
+    }
+    if (options.cookies) {
+      args.push("--cookies", options.cookies);
+    }
+    args.push(url);
+
+    return new Promise((resolve, reject) => {
+      const child = spawn(ytdlp.binaryPath, args, { shell: false });
+      const task = { child, canceled: false };
+      infoTask = task;
+
+      let buffer = "";
+      let stderr = "";
+      let count = 0;
+
+      // --dump-json 一行一个视频，需要自己按换行切分
+      child.stdout.on("data", (chunk) => {
+        // 取消之后可能还有残留输出
+        if (task.canceled) {
+          return;
+        }
+        buffer += chunk.toString();
+        let index;
+        while ((index = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, index).trim();
+          buffer = buffer.slice(index + 1);
+          if (!line) {
+            continue;
+          }
+
+          let item;
+          try {
+            item = JSON.parse(line);
+          } catch (error) {
+            console.warn("解析 yt-dlp 输出失败:", line, error);
+            continue;
+          }
+
+          count++;
+          try {
+            onItem(item);
+          } catch (error) {
+            // 渲染回调出问题不应该中断整个解析
+            console.error("处理解析结果失败:", error);
+          }
+        }
+      });
+
+      child.stderr.on("data", (chunk) => {
+        stderr += chunk.toString();
+      });
+
+      child.on("error", (error) => {
+        if (infoTask === task) {
+          infoTask = null;
+        }
+        if (task.canceled) {
+          resolve({ count, stderr, canceled: true });
+        } else {
+          reject(error);
+        }
+      });
+
+      child.on("close", () => {
+        if (infoTask === task) {
+          infoTask = null;
+        }
+        if (task.canceled) {
+          resolve({ count, stderr, canceled: true });
+          return;
+        }
+        // 合集里个别视频解析失败时 yt-dlp 也会返回非 0 退出码，
+        // 因此只要解析出结果就算成功，是否有失败交给上层看 stderr
+        if (count === 0 && stderr.trim()) {
+          reject(new Error(stderr.trim()));
+          return;
+        }
+        resolve({ count, stderr, canceled: false });
+      });
     });
   },
 };
