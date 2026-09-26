@@ -21,6 +21,24 @@ window.deleteFile = (filePath) => {
 };
 
 /**
+ * 重命名/移动文件
+ * @param {string} srcPath 源文件路径
+ * @param {string} destPath 目标文件路径
+ */
+window.renameFile = (srcPath, destPath) => {
+  fs.renameSync(srcPath, destPath);
+};
+
+/**
+ * 获取文件大小（单位：字节）
+ * @param {string} filePath 文件路径
+ * @returns {number}
+ */
+window.fileSize = (filePath) => {
+  return fs.statSync(filePath).size;
+};
+
+/**
  * 创建文件夹
  * @param {string} dirPath 文件夹路径
  */

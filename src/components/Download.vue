@@ -318,6 +318,9 @@ async function startDownload(items: VideoItem[]) {
       ?.add(displayItem)
       .then((result) => {
         console.warn('下载成功:', item.title, result);
+        if (result.filePath) {
+          saveFilePath(displayItem, result.filePath);
+        }
         if (globalSettingState.notifyDownloadFinish) {
           utools.showNotification(`[下载成功] ${item.title}`, 'home');
           showSuccessNotification(
@@ -335,6 +338,24 @@ async function startDownload(items: VideoItem[]) {
   }
 
   downloadState.videos.unshift(...itemToDownload);
+}
+
+/**
+ * 记录下载完成后实际生成的文件路径，用于后续判断文件是否存在
+ */
+function saveFilePath(item: DisplayVideoItem, filePath: string) {
+  item.filePath = filePath;
+  try {
+    const videoItem = utools.dbStorage.getItem<VideoItem>(
+      'videos/' + item.index
+    );
+    if (videoItem) {
+      videoItem.filePath = filePath;
+      utools.dbStorage.setItem('videos/' + item.index, videoItem);
+    }
+  } catch (error) {
+    console.error('保存文件路径失败:', item.title, error);
+  }
 }
 
 function openCreateDialog() {

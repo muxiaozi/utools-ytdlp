@@ -110,6 +110,15 @@
           >
         </div>
       </el-form-item>
+      <el-form-item label="文件名">
+        <el-select
+          v-model="globalSettingState.filenameMode"
+          style="width: 160px"
+        >
+          <el-option label="视频标题" value="title" />
+          <el-option label="视频 ID" value="id" />
+        </el-select>
+      </el-form-item>
     </el-form>
   </div>
 </template>
@@ -346,7 +355,11 @@ const installComponents = async () => {
       const outputPath = window.pathJoin(componentsDir, exename('yt-dlp'));
       console.warn('Downloading yt-dlp to:', outputPath);
 
-      await downloadComponent('yt-dlp', componentMetadata.ytdlp.url, outputPath);
+      await downloadComponent(
+        'yt-dlp',
+        componentMetadata.ytdlp.url,
+        outputPath
+      );
 
       localSettingState.ytdlpPath = outputPath;
       localSettingState.ytdlpSha256 = await window.fileSha256(outputPath);
@@ -381,7 +394,11 @@ const installComponents = async () => {
       const outputPath = window.pathJoin(componentsDir, exename('ffmpeg'));
       console.warn('Downloading ffmpeg to:', outputPath);
 
-      await downloadComponent('FFmpeg', componentMetadata.ffmpeg.url, outputPath);
+      await downloadComponent(
+        'FFmpeg',
+        componentMetadata.ffmpeg.url,
+        outputPath
+      );
 
       localSettingState.ffmpegPath = outputPath;
       localSettingState.ffmpegSha256 = await window.fileSha256(outputPath);

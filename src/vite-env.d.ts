@@ -29,7 +29,7 @@ declare class YtdlpManager {
       onProgress?: (progress: DownloadProcess) => void;
       jsRuntime?: string;
     }
-  ): Promise<any>;
+  ): Promise<{ filePaths?: string[]; info?: unknown }>;
   getInfoAsync(
     url: string,
     options: {
@@ -45,6 +45,8 @@ interface Window {
 
   fileExists(filePath: string): boolean;
   deleteFile(filePath: string): void;
+  renameFile(srcPath: string, destPath: string): void;
+  fileSize(filePath: string): number;
   mkdir(dirPath: string): void;
   pathJoin(...args: string[]): string;
   chmod(path: string, mode: string | number): void;

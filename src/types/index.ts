@@ -10,6 +10,9 @@ export type VideoQuality =
   | 'highest'
   | 'lowest';
 
+/** 下载文件的命名方式：视频标题或视频 ID */
+export type FilenameMode = 'title' | 'id';
+
 export type VideoItem = {
   id: string;
   title: string;
@@ -28,6 +31,8 @@ export type VideoItem = {
   duration: number;
   fps: number | undefined;
   ext: string;
+  /** 下载完成后实际生成的文件路径，用于判断文件是否还存在 */
+  filePath?: string;
 };
 
 export type LocalSetting = {
@@ -49,6 +54,7 @@ export type GlobalSetting = {
   quality: VideoQuality;
   codec: string;
   videoCount: number;
+  filenameMode: FilenameMode;
   notifyComponentUpdate: boolean;
   notifyDownloadFinish: boolean;
 };

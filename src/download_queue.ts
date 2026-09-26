@@ -1,16 +1,16 @@
 import { DisplayVideoItem, ErrorType, AppError } from './types';
 import { globalSettingState, localSettingState } from './store';
-import { makeYtdlpFormat } from './utils';
-import { parseError, showErrorNotification } from './error-handler';
+import { finalizeDownloadedFile, makeYtdlpFormat } from './utils';
+import {
+  parseError,
+  showErrorNotification,
+  showWarningNotification,
+} from './error-handler';
 import _ from 'lodash';
 
 type DownloadResult = {
-  filePath: string;
-  info: {
-    id: string;
-    original_url: string;
-    title: string;
-  };
+  filePath?: string;
+  info: unknown;
 };
 
 interface DownloadError {
@@ -152,70 +152,59 @@ export class DownloadQueue {
 
   // 执行下载
   private async download(item: DisplayVideoItem): Promise<DownloadResult> {
-    return new Promise((resolve, reject) => {
-      // 参数验证
-      if (!item.url) {
-        reject(
-          new AppError(ErrorType.VALIDATION, '视频 URL 不能为空', null, {
-            videoId: item.id,
-          })
-        );
-        return;
-      }
+    // 参数验证
+    if (!item.url) {
+      throw new AppError(ErrorType.VALIDATION, '视频 URL 不能为空', null, {
+        videoId: item.id,
+      });
+    }
 
-      if (!localSettingState.outputDir) {
-        reject(
-          new AppError(
-            ErrorType.VALIDATION,
-            '输出目录未设置，请在设置页面配置',
-            null,
-            { videoId: item.id }
-          )
-        );
-        return;
-      }
+    if (!localSettingState.outputDir) {
+      throw new AppError(
+        ErrorType.VALIDATION,
+        '输出目录未设置，请在设置页面配置',
+        null,
+        { videoId: item.id }
+      );
+    }
 
-      try {
-        window.ytdlp
-          .downloadAsync(item.url, {
-            output: window.pathJoin(
-              localSettingState.outputDir,
-              '%(id)s.%(ext)s'
-            ),
-            format: makeYtdlpFormat(globalSettingState.quality),
-            cookies: localSettingState.cookiePath,
-            proxy: localSettingState.useProxy
-              ? localSettingState.proxy
-              : undefined,
-            jsRuntime: localSettingState.denoPath
-              ? `deno:${localSettingState.denoPath}`
-              : 'node',
-            onProgress: (progress) => {
-              item.progress = _.isNumber(progress.percentage)
-                ? Math.floor(progress.percentage)
-                : 0;
-            },
-          })
-          .then(resolve)
-          .catch((error) => {
-            // 将 yt-dlp 错误包装为 AppError，同时保留网络等更具体的错误分类以便重试
-            const parsed = parseError(error);
-            const type =
-              parsed.type === ErrorType.UNKNOWN ? ErrorType.YTDLP : parsed.type;
-            reject(
-              new AppError(
-                type,
-                error?.message || '下载失败',
-                error,
-                { videoId: item.id, videoUrl: item.url }
-              )
-            );
-          });
-      } catch (error) {
-        // 捕获同步错误
-        reject(parseError(error, `下载配置错误: ${item.id}`));
-      }
-    });
+    let result: { filePaths?: string[]; info?: unknown };
+    try {
+      result = await window.ytdlp.downloadAsync(item.url, {
+        output: window.pathJoin(localSettingState.outputDir, '%(id)s.%(ext)s'),
+        format: makeYtdlpFormat(globalSettingState.quality),
+        cookies: localSettingState.cookiePath,
+        proxy: localSettingState.useProxy ? localSettingState.proxy : undefined,
+        jsRuntime: localSettingState.denoPath
+          ? `deno:${localSettingState.denoPath}`
+          : 'node',
+        onProgress: (progress) => {
+          item.progress = _.isNumber(progress.percentage)
+            ? Math.floor(progress.percentage)
+            : 0;
+        },
+      });
+    } catch (error) {
+      // 将 yt-dlp 错误包装为 AppError，同时保留网络等更具体的错误分类以便重试
+      const parsed = parseError(error);
+      const type =
+        parsed.type === ErrorType.UNKNOWN ? ErrorType.YTDLP : parsed.type;
+      throw new AppError(type, parsed.message || '下载失败', error, {
+        videoId: item.id,
+        videoUrl: item.url,
+      });
+    }
+
+    // 下载已完成，这里只做文件整理，失败不影响下载结果
+    let filePath: string | undefined;
+    try {
+      filePath = finalizeDownloadedFile(item, result.filePaths?.[0]);
+    } catch (error) {
+      console.error('整理下载文件失败:', item.title, error);
+      showWarningNotification(`文件重命名失败: ${item.title}`);
+    }
+
+    return { filePath, info: result.info };
   }
 
   // 获取队列长度

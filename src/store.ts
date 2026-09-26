@@ -37,6 +37,7 @@ const globalSettingState = reactive<GlobalSetting>({
   quality: 'highest',
   codec: 'h265',
   videoCount: 0,
+  filenameMode: 'title',
   notifyComponentUpdate: true,
   notifyDownloadFinish: false,
 });
