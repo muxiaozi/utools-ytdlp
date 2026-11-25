@@ -123,6 +123,7 @@ export function makeUploaderLink(
     Youtube: 'https://www.youtube.com/{id}',
     PornHub: 'https://cn.pornhub.com/model/{id}',
     XVideos: 'https://www.xvideos.com/{id}',
+    Douyin: 'https://www.douyin.com/user/{id}',
   };
 
   const template = DICT[platform];

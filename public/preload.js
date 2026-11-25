@@ -1,4 +1,5 @@
 const { YtDlp, helpers } = require("./ytdlp-nodejs");
+const douyin = require("./douyin");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -144,6 +145,14 @@ window.ytdlp = {
   },
   // 下载视频
   downloadAsync: async (url, options) => {
+    // 抖音使用单独的解析/下载逻辑（yt-dlp 目前无法直接下载）
+    if (douyin.isDouyinUrl(url)) {
+      return await douyin.downloadAsync(url, {
+        output: options.output,
+        quality: options.quality,
+        onProgress: options.onProgress,
+      });
+    }
     if (!ytdlp) {
       throw new Error("YtDlp is not initialized");
     }
@@ -170,6 +179,8 @@ window.ytdlp = {
   },
   // 取消正在进行的链接分析
   cancelInfoStream: () => {
+    // 抖音使用原生的解析请求，单独取消
+    douyin.cancelInfo();
     if (!infoTask) {
       return;
     }
@@ -190,13 +201,27 @@ window.ytdlp = {
    * @param {(item: object) => void} onItem 每解析出一个视频时调用
    * @returns {Promise<{ count: number; stderr: string; canceled: boolean }>}
    */
-  getInfoStreamAsync: (url, options = {}, onItem = () => {}) => {
+  getInfoStreamAsync: async (url, options = {}, onItem = () => {}) => {
     if (!ytdlp) {
       throw new Error("YtDlp is not initialized");
     }
 
     // 同一时间只允许一个分析任务
     window.ytdlp.cancelInfoStream();
+
+    // 抖音链接使用原生解析，无需启动 yt-dlp
+    if (douyin.isDouyinUrl(url)) {
+      try {
+        const info = await douyin.getInfoAsync(url);
+        onItem(info);
+        return { count: 1, stderr: "", canceled: false };
+      } catch (error) {
+        if (douyin.isCanceledError(error)) {
+          return { count: 0, stderr: "", canceled: true };
+        }
+        throw error;
+      }
+    }
 
     // 不使用 --dump-single-json，改用 --dump-json：逐个视频输出 JSON 行
     // --no-warnings 保证 stderr 里只有真正的错误，便于判断失败原因

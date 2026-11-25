@@ -173,6 +173,7 @@ export class DownloadQueue {
       result = await window.ytdlp.downloadAsync(item.url, {
         output: window.pathJoin(localSettingState.outputDir, '%(id)s.%(ext)s'),
         format: makeYtdlpFormat(globalSettingState.quality),
+        quality: globalSettingState.quality,
         cookies: localSettingState.cookiePath,
         proxy: localSettingState.useProxy ? localSettingState.proxy : undefined,
         jsRuntime: localSettingState.denoPath

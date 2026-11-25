@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 
-import type { YtdlpInfoStreamResult, YtdlpVideoInfo } from './types';
+import type {
+  VideoQuality,
+  YtdlpInfoStreamResult,
+  YtdlpVideoInfo,
+} from './types';
 
 declare global {
   interface DownloadProcess {
@@ -27,6 +31,7 @@ declare global {
       options: {
         output: string;
         format: string;
+        quality?: VideoQuality;
         cookies?: string;
         proxy?: string;
         onProgress?: (progress: DownloadProcess) => void;
