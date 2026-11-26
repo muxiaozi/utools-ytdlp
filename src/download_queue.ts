@@ -179,6 +179,7 @@ export class DownloadQueue {
         jsRuntime: localSettingState.denoPath
           ? `deno:${localSettingState.denoPath}`
           : 'node',
+        wechatChannelsCookie: localSettingState.wechatChannelsCookie,
         onProgress: (progress) => {
           item.progress = _.isNumber(progress.percentage)
             ? Math.floor(progress.percentage)

@@ -23,6 +23,13 @@
           v-html="renderMarkdown(helpContent.components)"
         ></div>
       </el-collapse-item>
+      <el-collapse-item title="微信视频号怎么下载？" name="3">
+        <div
+          class="markdown-content"
+          @click="handleMarkdownClick"
+          v-html="renderMarkdown(helpContent.wechatChannels)"
+        ></div>
+      </el-collapse-item>
     </el-collapse>
   </div>
 </template>
@@ -56,6 +63,17 @@ const helpContent = {
   | YtDlp | 下载视频的核心工具 |
   | FFmpeg | 合并音视频、转码视频为MP4格式 |
   | Deno | 通过 Youtube 等网站的人类校验 |
+`,
+  wechatChannels: `
+视频号分享链接本身不包含视频地址，需要借助腾讯元宝的登录态换取临时地址：
+
+1. 进入设置页面，找到「微信视频号」
+
+2. 点击「扫码登录」，在弹出的窗口中用微信扫码登录腾讯元宝
+
+3. 登录成功后回到主页，粘贴视频号分享链接即可下载
+
+登录态只保存在本机，过期后重新扫码登录即可。视频地址是临时的，解析后请尽快下载。
 `,
 };
 

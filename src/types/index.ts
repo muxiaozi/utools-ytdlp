@@ -85,6 +85,8 @@ export type LocalSetting = {
   proxy: string;
   useProxy: boolean;
   cookiePath: string | undefined;
+  /** 视频号解析所需的腾讯元宝登录态（Cookie 请求头） */
+  wechatChannelsCookie: string | undefined;
 };
 
 export type GlobalSetting = {

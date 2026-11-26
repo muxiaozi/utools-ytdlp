@@ -248,6 +248,7 @@ const analyzeLink = async () => {
         jsRuntime: localSettingState.denoPath
           ? `deno:${localSettingState.denoPath}`
           : 'node',
+        wechatChannelsCookie: localSettingState.wechatChannelsCookie,
       },
       // 解析出一个就渲染一个，合集不用等全部解析完
       (item) => {

@@ -88,6 +88,26 @@
           <el-button @click="selectCookieFile">选择文件</el-button>
         </div>
       </el-form-item>
+      <el-form-item label="微信视频号">
+        <div class="singleline-box">
+          <el-input :model-value="wechatChannelsStatus" readonly />
+          <el-button
+            type="primary"
+            :loading="wechatChannelsLoginLoading"
+            @click="loginWechatChannels"
+            >扫码登录</el-button
+          >
+          <el-button
+            v-if="localSettingState.wechatChannelsCookie"
+            :disabled="wechatChannelsLoginLoading"
+            @click="logoutWechatChannels"
+            >退出</el-button
+          >
+        </div>
+        <div class="wechat-channels-tip">
+          下载视频号视频需要先登录腾讯元宝；登录态只保存在本机，过期后重新扫码即可。
+        </div>
+      </el-form-item>
       <el-form-item label="代理地址">
         <div class="singleline-box">
           <el-input
@@ -137,6 +157,7 @@ import {
 import {
   showErrorNotification,
   showSuccessNotification,
+  showWarningNotification,
   retry,
   ErrorType,
   AppError,
@@ -181,6 +202,130 @@ const denoPathIcon = computed(() => {
   }
   return '';
 });
+
+const wechatChannelsStatus = computed(() =>
+  localSettingState.wechatChannelsCookie ? '已登录腾讯元宝' : '未登录'
+);
+const wechatChannelsLoginLoading = ref(false);
+
+/** 把 uTools 浏览器返回的 Cookie 数组拼成请求头 */
+const buildCookieHeader = (cookies: unknown) => {
+  let list = cookies;
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list);
+    } catch {
+      return '';
+    }
+  }
+  if (!Array.isArray(list)) {
+    return '';
+  }
+  return list
+    .filter(
+      (cookie) =>
+        cookie &&
+        typeof cookie.name === 'string' &&
+        typeof cookie.value === 'string' &&
+        cookie.value
+    )
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join('; ');
+};
+
+/**
+ * 打开腾讯元宝登录页，用户扫码后读取登录 Cookie
+ *
+ * 视频号分享链接本身拿不到视频地址，需要元宝登录态换取临时地址。
+ * 判断登录完成的条件：头像旁的昵称不再是“未登录”。
+ */
+const loginWechatChannels = async () => {
+  wechatChannelsLoginLoading.value = true;
+  try {
+    if (!utools.ubrowser) {
+      throw new AppError(
+        ErrorType.VALIDATION,
+        '当前 uTools 版本不支持内置浏览器，请升级 uTools 后重试',
+        null
+      );
+    }
+
+    const results = await utools.ubrowser
+      .goto('https://yuanbao.tencent.com/', undefined, 60000)
+      .wait(() => {
+        // 页面还没渲染出用户区域时继续等
+        if (!document.querySelector('.yb-nav__user')) {
+          return false;
+        }
+        // 未登录时头像昵称固定显示“未登录”，登录后变成用户昵称
+        const nameNode = document.querySelector(
+          '.yb-common-nav__ft__avatar .nick-info-name'
+        );
+        const name = nameNode ? (nameNode.textContent || '').trim() : '';
+        if (name && name !== '未登录') {
+          return true;
+        }
+        // 某些版本登录后会同时隐藏昵称和登录按钮
+        return (
+          !nameNode && !document.querySelector('.agent-dialogue__tool__login')
+        );
+      }, 300000)
+      .cookies()
+      .hide()
+      .run({
+        show: true,
+        width: 1100,
+        height: 800,
+        center: true,
+        alwaysOnTop: true,
+      });
+
+    const cookieHeader = buildCookieHeader(
+      (Array.isArray(results) ? results : []).find(
+        (value: unknown) => Array.isArray(value) || typeof value === 'string'
+      )
+    );
+    if (!/(^|;\s*)hy_(?:user|token)=/.test(cookieHeader)) {
+      throw new AppError(
+        ErrorType.PERMISSION,
+        '没有检测到腾讯元宝登录状态，请重新扫码登录',
+        null,
+        { cookieHeader }
+      );
+    }
+
+    localSettingState.wechatChannelsCookie = cookieHeader;
+    showSuccessNotification('腾讯元宝登录成功');
+  } catch (error) {
+    // 用户直接关闭浏览器窗口时按取消处理，不重复提示错误
+    const message = String((error as Error)?.message ?? error);
+    console.warn('腾讯元宝登录失败:', error);
+    if (/close|closed|destroy|cancel|abort/i.test(message)) {
+      showWarningNotification('已取消登录');
+    } else {
+      showErrorNotification(error, '腾讯元宝登录失败');
+    }
+  } finally {
+    wechatChannelsLoginLoading.value = false;
+  }
+};
+
+const logoutWechatChannels = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '退出后需要重新扫码登录才能下载视频号视频',
+      '提示',
+      {
+        confirmButtonText: '退出',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+    );
+  } catch {
+    return;
+  }
+  localSettingState.wechatChannelsCookie = undefined;
+};
 
 onMounted(async () => {
   try {
@@ -517,5 +662,14 @@ const installComponents = async () => {
   display: flex;
   gap: 10px;
   width: 100%;
+}
+
+.wechat-channels-tip {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
 }
 </style>

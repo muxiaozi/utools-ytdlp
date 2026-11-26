@@ -1,6 +1,7 @@
 const { YtDlp, helpers } = require("./ytdlp-nodejs");
 const douyin = require("./douyin");
 const xiaohongshu = require("./xiaohongshu");
+const wechatChannels = require("./wechat_channels");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -149,6 +150,15 @@ window.ytdlp = {
   },
   // 下载视频
   downloadAsync: async (url, options) => {
+    // 视频号分享链接需要借助腾讯元宝的登录态换取临时视频地址
+    if (wechatChannels.isWechatChannelsUrl(url)) {
+      return await wechatChannels.downloadAsync(url, {
+        output: options.output,
+        quality: options.quality,
+        onProgress: options.onProgress,
+        cookie: options.wechatChannelsCookie,
+      });
+    }
     // 抖音使用单独的解析/下载逻辑（yt-dlp 目前无法直接下载）
     if (douyin.isDouyinUrl(url)) {
       return await douyin.downloadAsync(url, {
@@ -186,6 +196,11 @@ window.ytdlp = {
   },
   // 获取视频信息
   getInfoAsync: async (url, options) => {
+    if (wechatChannels.isWechatChannelsUrl(url)) {
+      return await wechatChannels.getInfoAsync(url, {
+        cookie: options.wechatChannelsCookie,
+      });
+    }
     if (!ytdlp) {
       throw new Error("YtDlp is not initialized");
     }
@@ -214,6 +229,8 @@ window.ytdlp = {
   cancelInfoStream: () => {
     // 抖音使用原生的解析请求，单独取消
     douyin.cancelInfo();
+    // 视频号解析同样使用原生请求
+    wechatChannels.cancelInfo();
     // 小红书短链接还原同样使用原生请求
     if (xhsInfoController) {
       const controller = xhsInfoController;
@@ -236,7 +253,7 @@ window.ytdlp = {
    * 流式获取视频信息：yt-dlp 每解析出一个视频就回调一次 onItem，
    * 合集因此可以边解析边渲染，不必等全部解析完成。
    * @param {string} url 视频或合集链接
-   * @param {{ cookies?: string; proxy?: string; jsRuntime?: string }} options
+   * @param {{ cookies?: string; proxy?: string; jsRuntime?: string; wechatChannelsCookie?: string }} options
    * @param {(item: object) => void} onItem 每解析出一个视频时调用
    * @returns {Promise<{ count: number; stderr: string; canceled: boolean }>}
    */
@@ -256,6 +273,22 @@ window.ytdlp = {
         return { count: 1, stderr: "", canceled: false };
       } catch (error) {
         if (douyin.isCanceledError(error)) {
+          return { count: 0, stderr: "", canceled: true };
+        }
+        throw error;
+      }
+    }
+
+    // 视频号链接使用原生解析，无需启动 yt-dlp
+    if (wechatChannels.isWechatChannelsUrl(url)) {
+      try {
+        const info = await wechatChannels.getInfoAsync(url, {
+          cookie: options.wechatChannelsCookie,
+        });
+        onItem(info);
+        return { count: 1, stderr: "", canceled: false };
+      } catch (error) {
+        if (wechatChannels.isCanceledError(error)) {
           return { count: 0, stderr: "", canceled: true };
         }
         throw error;

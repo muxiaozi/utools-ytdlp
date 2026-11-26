@@ -41,7 +41,7 @@
         {
           "type": "regex",
           "label": "下载视频",
-          "match": "/^https?:\\/\\/[^\\s/$.?#]\\S+$|^[a-z0-9][-a-z0-9]{0,62}(\\.[a-z0-9][-a-z0-9]{0,62}){1,10}(:[0-9]{1,5})?$|https?:\\/\\/v\\.douyin\\.com\\/[A-Za-z0-9_-]+\\/?|https?:\\/\\/(?:www\\.)?(?:xiaohongshu|rednote)\\.com\\/(?:explore|discovery\\/item)\\/[0-9a-f]+|https?:\\/\\/xhslink\\.(?:com|cn)\\/[A-Za-z0-9_\\/?=&.-]+/im"
+          "match": "/^https?:\\/\\/[^\\s/$.?#]\\S+$|^[a-z0-9][-a-z0-9]{0,62}(\\.[a-z0-9][-a-z0-9]{0,62}){1,10}(:[0-9]{1,5})?$|https?:\\/\\/v\\.douyin\\.com\\/[A-Za-z0-9_-]+\\/?|https?:\\/\\/(?:www\\.)?(?:xiaohongshu|rednote)\\.com\\/(?:explore|discovery\\/item)\\/[0-9a-f]+|https?:\\/\\/xhslink\\.(?:com|cn)\\/[A-Za-z0-9_\\/?=&.-]+|https?:\\/\\/weixin\\.qq\\.com\\/sph\\/[A-Za-z0-9_-]+\\/?|https?:\\/\\/channels\\.weixin\\.qq\\.com\\/finder-preview\\/pages\\/sph\\S*/im"
         }
       ]
     }

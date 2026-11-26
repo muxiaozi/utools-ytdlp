@@ -36,6 +36,8 @@ declare global {
         proxy?: string;
         onProgress?: (progress: DownloadProcess) => void;
         jsRuntime?: string;
+        /** 视频号解析所需的腾讯元宝登录态 */
+        wechatChannelsCookie?: string;
       }
     ): Promise<{ filePaths?: string[]; info?: unknown }>;
     getInfoAsync(
@@ -44,6 +46,8 @@ declare global {
         cookies?: string;
         proxy?: string;
         jsRuntime?: string;
+        /** 视频号解析所需的腾讯元宝登录态 */
+        wechatChannelsCookie?: string;
       }
     ): Promise<any>;
     /**
@@ -55,6 +59,8 @@ declare global {
         cookies?: string;
         proxy?: string;
         jsRuntime?: string;
+        /** 视频号解析所需的腾讯元宝登录态 */
+        wechatChannelsCookie?: string;
       },
       onItem: (item: YtdlpVideoInfo) => void
     ): Promise<YtdlpInfoStreamResult>;

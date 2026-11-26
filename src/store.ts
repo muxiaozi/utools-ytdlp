@@ -21,6 +21,7 @@ const localSettingState = reactive<LocalSetting>({
   proxy: '',
   useProxy: false,
   cookiePath: undefined,
+  wechatChannelsCookie: undefined,
 });
 const localSettingKey = utools.getNativeId() + '/setting';
 watch(localSettingState, (setting: LocalSetting) => {
