@@ -124,6 +124,7 @@ export function makeUploaderLink(
     PornHub: 'https://cn.pornhub.com/model/{id}',
     XVideos: 'https://www.xvideos.com/{id}',
     Douyin: 'https://www.douyin.com/user/{id}',
+    XiaoHongShu: 'https://www.xiaohongshu.com/user/profile/{id}',
   };
 
   const template = DICT[platform];

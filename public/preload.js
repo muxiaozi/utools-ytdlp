@@ -1,5 +1,6 @@
 const { YtDlp, helpers } = require("./ytdlp-nodejs");
 const douyin = require("./douyin");
+const xiaohongshu = require("./xiaohongshu");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -105,6 +106,9 @@ let ytdlp = null;
 // 当前正在进行的链接分析任务，同一时间只保留一个
 let infoTask = null;
 
+// 小红书短链接还原任务（分析阶段），取消时中止
+let xhsInfoController = null;
+
 /**
  * 结束 yt-dlp 进程及其子进程。
  * PyInstaller 打包的 yt-dlp.exe（onefile）会再启动一个子进程执行真正的逻辑，
@@ -153,34 +157,69 @@ window.ytdlp = {
         onProgress: options.onProgress,
       });
     }
+    // 小红书短链接需要先还原成笔记地址，yt-dlp 只认识笔记页
+    const hasXhsUrl = xiaohongshu.isXiaohongshuUrl(url);
+    if (hasXhsUrl) {
+      url = await xiaohongshu.normalize(url);
+      if (!url) {
+        throw new Error("无法识别的小红书笔记链接，请检查链接是否正确");
+      }
+    }
     if (!ytdlp) {
       throw new Error("YtDlp is not initialized");
     }
-    return await ytdlp.downloadAsync(url, {
-      output: options.output,
-      format: options.format,
-      proxy: options.proxy,
-      cookies: options.cookies,
-      onProgress: options.onProgress,
-      jsRuntime: options.jsRuntime,
-    });
+    try {
+      return await ytdlp.downloadAsync(url, {
+        output: options.output,
+        format: options.format,
+        proxy: options.proxy,
+        cookies: options.cookies,
+        onProgress: options.onProgress,
+        jsRuntime: options.jsRuntime,
+      });
+    } catch (error) {
+      if (hasXhsUrl) {
+        throw xiaohongshu.toFriendlyError(error);
+      }
+      throw error;
+    }
   },
   // 获取视频信息
   getInfoAsync: async (url, options) => {
     if (!ytdlp) {
       throw new Error("YtDlp is not initialized");
     }
-    return await ytdlp.getInfoAsync(url, {
-      flatPlaylist: false,
-      proxy: options.proxy,
-      cookies: options.cookies,
-      jsRuntime: options.jsRuntime,
-    });
+    const hasXhsUrl = xiaohongshu.isXiaohongshuUrl(url);
+    if (hasXhsUrl) {
+      url = await xiaohongshu.normalize(url);
+      if (!url) {
+        throw new Error("无法识别的小红书笔记链接，请检查链接是否正确");
+      }
+    }
+    try {
+      return await ytdlp.getInfoAsync(url, {
+        flatPlaylist: false,
+        proxy: options.proxy,
+        cookies: options.cookies,
+        jsRuntime: options.jsRuntime,
+      });
+    } catch (error) {
+      if (hasXhsUrl) {
+        throw xiaohongshu.toFriendlyError(error);
+      }
+      throw error;
+    }
   },
   // 取消正在进行的链接分析
   cancelInfoStream: () => {
     // 抖音使用原生的解析请求，单独取消
     douyin.cancelInfo();
+    // 小红书短链接还原同样使用原生请求
+    if (xhsInfoController) {
+      const controller = xhsInfoController;
+      xhsInfoController = null;
+      controller.abort();
+    }
     if (!infoTask) {
       return;
     }
@@ -223,6 +262,28 @@ window.ytdlp = {
       }
     }
 
+    // 小红书短链接需要先还原成笔记地址，yt-dlp 只认识笔记页
+    const hasXhsUrl = xiaohongshu.isXiaohongshuUrl(url);
+    if (hasXhsUrl) {
+      const controller = new AbortController();
+      xhsInfoController = controller;
+      try {
+        url = await xiaohongshu.normalize(url, { signal: controller.signal });
+        if (!url) {
+          throw new Error("无法识别的小红书笔记链接，请检查链接是否正确");
+        }
+      } catch (error) {
+        if (xiaohongshu.isCanceledError(error) || controller.signal.aborted) {
+          return { count: 0, stderr: "", canceled: true };
+        }
+        throw error;
+      } finally {
+        if (xhsInfoController === controller) {
+          xhsInfoController = null;
+        }
+      }
+    }
+
     // 不使用 --dump-single-json，改用 --dump-json：逐个视频输出 JSON 行
     // --no-warnings 保证 stderr 里只有真正的错误，便于判断失败原因
     const args = [
@@ -238,6 +299,21 @@ window.ytdlp = {
       args.push("--cookies", options.cookies);
     }
     args.push(url);
+
+    // 小红书的 --dump-json 结果里没有 filesize_approx，但顶层的 filesize
+    // 就是默认选中格式的大小，补上之后列表里才能显示文件大小
+    const emitItem = hasXhsUrl
+      ? (item) => {
+          if (
+            item &&
+            item.filesize_approx == null &&
+            typeof item.filesize === "number"
+          ) {
+            item.filesize_approx = item.filesize;
+          }
+          onItem(item);
+        }
+      : onItem;
 
     return new Promise((resolve, reject) => {
       const child = spawn(ytdlp.binaryPath, args, { shell: false });
@@ -273,7 +349,7 @@ window.ytdlp = {
 
           count++;
           try {
-            onItem(item);
+            emitItem(item);
           } catch (error) {
             // 渲染回调出问题不应该中断整个解析
             console.error("处理解析结果失败:", error);
@@ -307,7 +383,8 @@ window.ytdlp = {
         // 合集里个别视频解析失败时 yt-dlp 也会返回非 0 退出码，
         // 因此只要解析出结果就算成功，是否有失败交给上层看 stderr
         if (count === 0 && stderr.trim()) {
-          reject(new Error(stderr.trim()));
+          const error = new Error(stderr.trim());
+          reject(hasXhsUrl ? xiaohongshu.toFriendlyError(error) : error);
           return;
         }
         resolve({ count, stderr, canceled: false });
